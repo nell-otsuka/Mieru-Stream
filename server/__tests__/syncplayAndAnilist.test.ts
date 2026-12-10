@@ -4,8 +4,8 @@ import { parseSyncplayAddress } from '../services/syncplayBridge.js';
 
 describe('Syncplay & AniList helpers', () => {
   it('parses Syncplay server host and port cleanly', () => {
-    expect(parseSyncplayAddress('perikon.tail0e3fc3.ts.net:8999')).toEqual({
-      host: 'perikon.tail0e3fc3.ts.net',
+    expect(parseSyncplayAddress('sync.example.com:8999')).toEqual({
+      host: 'sync.example.com',
       port: 8999,
     });
     expect(parseSyncplayAddress('syncplay.pl')).toEqual({
