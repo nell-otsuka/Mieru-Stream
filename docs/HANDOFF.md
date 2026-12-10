@@ -3,7 +3,7 @@
 > Updated: 2026-12-10 | Latest merged commit on `main`: `2fb8e51` (PR #46) | Tests: `57/57` Vitest passing on `feat/moderator-role`
 
 ## Current State
-- **Branch:** `feat/moderator-role` holds the 3-tier role system, ready for review. PRs #1 through #46 are merged to `main`.
+- **Branch:** `feat/moderator-role` holds the 3-tier role system. PRs #1 through #46 are merged to `main`.
 - **Recently Shipped (PRs #36 - #43):**
   - PR #36 & #37: Optional ambient blurred detail backdrop (`detailBackdrop` user pref, default ON).
   - PR #38 & #41: YouTube-style seekbar thumbnail hover previews powered by Jellyfin Trickplay (`Authorization` header proxy) + per-user `seekThumbnails` toggle.
@@ -14,7 +14,7 @@
 
 ---
 
-## In Review: 3-Tier Role System
+## 3-Tier Role System
 - **Admin (`admin`):** sees and does everything. Always follows Jellyfin `Policy.IsAdministrator`.
 - **Moderator (`moderator`):** sees every admin page, changes nothing. Stored as `role` in `server/data/users.json`.
 - **Watcher (`member`):** no admin pages.
