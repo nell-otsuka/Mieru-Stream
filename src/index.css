@@ -269,6 +269,21 @@ body:has(.window-fullscreen) {
   }
 }
 
+@keyframes mieru-banner-text-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.banner-text-enter {
+  animation: mieru-banner-text-in 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 .backdrop-enter {
   animation: mieru-fade-in 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -314,7 +329,8 @@ body:has(.window-fullscreen) {
   .popover-down-enter,
   .popover-down-exit,
   .popover-up-enter,
-  .popover-up-exit {
+  .popover-up-exit,
+  .banner-text-enter {
     animation-duration: 1ms !important;
   }
 }
