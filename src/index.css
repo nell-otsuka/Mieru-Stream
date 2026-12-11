@@ -272,7 +272,7 @@ body:has(.window-fullscreen) {
 @keyframes mieru-banner-text-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 6px, 0);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
@@ -281,7 +281,7 @@ body:has(.window-fullscreen) {
 }
 
 .banner-text-enter {
-  animation: mieru-banner-text-in 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: mieru-banner-text-in 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .backdrop-enter {

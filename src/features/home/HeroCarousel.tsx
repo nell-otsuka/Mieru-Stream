@@ -87,7 +87,7 @@ export function HeroCarousel({
             src={slide.backdrop}
             alt={idx === safeIndex ? slide.title : ''}
             aria-hidden={idx !== safeIndex}
-            className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500 ${
+            className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-1000 ease-in-out ${
               idx === safeIndex ? 'opacity-100' : 'opacity-0'
             }`}
           />
