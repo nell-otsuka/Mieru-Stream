@@ -102,10 +102,10 @@ export function HeroCarousel({
                 key={slide.id}
                 aria-hidden={!active}
                 inert={!active || undefined}
-                className={`col-start-1 row-start-1 flex flex-col justify-end transition-[opacity,transform] duration-700 ease-in-out motion-reduce:transition-none ${
+                className={`col-start-1 row-start-1 flex flex-col justify-end transition-opacity ease-out motion-reduce:transition-none ${
                   active
-                    ? 'z-10 translate-y-0 opacity-100'
-                    : 'pointer-events-none z-0 translate-y-2 opacity-0'
+                    ? 'z-10 opacity-100 delay-150 duration-500'
+                    : 'pointer-events-none z-0 opacity-0 delay-0 duration-200'
                 }`}
               >
                 <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-zinc-300">
