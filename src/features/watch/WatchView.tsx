@@ -463,6 +463,8 @@ export function WatchView({
     (nextEp: number, nextSeason = playingSeason) => {
       switchEpisode(nextEp, nextSeason);
       if (!sync.connected) return;
+      // A paused room would otherwise keep the last episode's position
+      sync.sendAction(0, !player.isPlaying, true);
       const code = formatEpisodeCode(nextEp, nextSeason, isMultiSeason);
       sync.pushSystem(`Switched to ${code}`);
       sync.pick({
@@ -472,7 +474,7 @@ export function WatchView({
         label: `${item.title} - ${code}`,
       });
     },
-    [playingSeason, switchEpisode, sync, isMultiSeason, item.id, item.title]
+    [playingSeason, switchEpisode, sync, player.isPlaying, isMultiSeason, item.id, item.title]
   );
 
   // Someone else in the room picked something: follow them within this show
@@ -750,13 +752,13 @@ export function WatchView({
               onClick={() => setOpenMenu(null)}
               className={`relative h-full min-w-0 flex-1 ${!controlsVisible ? 'cursor-none' : ''}`}
             >
-              {inMpv && playbackInfo ? (
+              {inMpv && playableJellyfinId ? (
                 <MpvScreen
                   image={currentEpisode?.still || item.backdrop}
-                  itemId={playbackInfo.itemId}
-                  mediaSourceId={playbackInfo.mediaSourceId}
+                  itemId={playableJellyfinId}
+                  mediaSourceId={chosenInfo?.mediaSourceId}
                   title={syncFileName}
-                  startSec={currentPosition()}
+                  startSec={player.currentTime}
                   inRoom={sync.connected}
                   isPlaying={player.isPlaying}
                   roomSpeed={inWatchParty ? syncRate : null}

@@ -43,6 +43,8 @@ export function useMpvScreen(options: MpvScreenOptions) {
     at: 0,
     settleUntil: 0,
   });
+  /** What progress is saved against: the video actually in MPV, not the one being opened. */
+  const shown = useRef({ itemId: options.itemId, mediaSourceId: options.mediaSourceId });
   /** The video MPV is showing, once it is open. */
   const [openItem, setOpenItem] = useState<string | null>(null);
 
@@ -58,12 +60,11 @@ export function useMpvScreen(options: MpvScreenOptions) {
   }, []);
 
   const report = useCallback((stopped: boolean) => {
-    const { itemId, mediaSourceId, saveProgress } = latest.current;
+    const { saveProgress } = latest.current;
     const { position, paused } = expected.current;
     if (position <= 1) return;
     void saveProgress({
-      itemId,
-      mediaSourceId,
+      ...shown.current,
       positionSec: position,
       isPaused: paused,
       stopped,
@@ -89,7 +90,9 @@ export function useMpvScreen(options: MpvScreenOptions) {
         startSec: Math.floor(startSec),
         inRoom,
       });
-      if (!cancelled) setOpenItem(itemId);
+      if (cancelled) return;
+      shown.current = { itemId, mediaSourceId: latest.current.mediaSourceId };
+      setOpenItem(itemId);
     };
     open().catch((err: unknown) => {
       if (!cancelled) latest.current.onFailed(err instanceof Error ? err.message : String(err));
