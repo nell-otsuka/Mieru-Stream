@@ -19,6 +19,7 @@ import {
   resolvePlayableJellyfinId,
 } from '../../api/playbackApi';
 import { PopoverPanel } from '../../components/ui/PopoverPanel';
+import { useChatPopups } from '../../hooks/useChatPopups';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useAniListSync } from '../../hooks/useAniListSync';
 import { usePlayer } from '../../hooks/usePlayer';
@@ -26,6 +27,7 @@ import { useScreenshot } from '../../hooks/useScreenshot';
 import { RoomPick, useSyncplay } from '../../hooks/useSyncplay';
 import { NotifyFn } from '../../hooks/useToasts';
 import { MediaItem, RoomToJoin, UserAccount, WatchParty } from '../../types';
+import { loadChatPopups } from '../../utils/chatPopupSetting';
 import { formatEpisodeCode, isMovieFormat } from '../../utils/format';
 import { reactToPick } from '../../utils/watchPartyPick';
 import { ownRoomName } from '../../utils/watchParty';
@@ -36,6 +38,7 @@ import { isTauriRuntime } from '../../utils/tauriDesktop';
 import { MIN_RESUME_SEC, segmentToSkip, SkipKind } from '../../utils/skipSegments';
 import { WatchProgressUpdate } from '../../utils/watchProgress';
 import { AniListPanel } from './AniListPanel';
+import { ChatPopups } from './ChatPopups';
 import { ScreenshotNotePill } from './ScreenshotNotePill';
 import { PlayerControls } from './PlayerControls';
 import { PlayerPopoverId, TrackOption } from './PlayerMenus';
@@ -354,6 +357,12 @@ export function WatchView({
     (player.isFullscreen
       ? fsChatOpen
       : hasRightRail && (!hasEpisodes || railTab === 'syncplay'));
+
+  const chatPopups = useChatPopups(
+    sync.messages,
+    currentUser.displayName,
+    player.isFullscreen && sync.connected && !fsChatOpen && loadChatPopups(),
+  );
 
   useEffect(() => {
     if (!isChatVisible) return;
@@ -925,6 +934,7 @@ export function WatchView({
                   )
                 }
               />
+              <ChatPopups messages={chatPopups} />
             </div>
 
             {player.isFullscreen && currentUser.syncplayEnabled && sync.connected && fsChatOpen && (
