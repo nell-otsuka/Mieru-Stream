@@ -73,6 +73,7 @@ export function SyncplayPanel({
             <WatchPartyList
               parties={parties}
               onJoin={onJoinParty}
+              currentUserName={currentUser.displayName}
             />
           </div>
         )}
@@ -93,10 +94,7 @@ export function SyncplayPanel({
         onLeave={onLeave}
       />
 
-      <SyncplayChat
-        messages={messages}
-        onSendMessage={onSendMessage}
-      />
+      <SyncplayChat messages={messages} onSendMessage={onSendMessage} />
     </div>
   );
 }
