@@ -154,8 +154,14 @@ fn available(app: &AppHandle) -> AvailablePlayers {
     }
 }
 
+/// MPV as found on this computer or chosen by the viewer.
+pub(crate) fn mpv_program(app: &AppHandle) -> Result<PathBuf, String> {
+    resolve(&mut load_saved(app), Player::Mpv)
+        .ok_or_else(|| "MPV was not found on this computer".into())
+}
+
 /// Only streams served by the page's own server can be opened.
-fn stream_url(page: &Url, stream_path: &str) -> Result<Url, String> {
+pub(crate) fn stream_url(page: &Url, stream_path: &str) -> Result<Url, String> {
     let url = page.join(stream_path).map_err(|e| e.to_string())?;
     let is_web = matches!(url.scheme(), "http" | "https");
     if !is_web || url.origin() != page.origin() || !url.path().starts_with(STREAM_PREFIX) {
@@ -164,7 +170,7 @@ fn stream_url(page: &Url, stream_path: &str) -> Result<Url, String> {
     Ok(url)
 }
 
-fn mpv_args(url: &Url, title: &str, start_sec: u32) -> Vec<String> {
+pub(crate) fn mpv_args(url: &str, title: &str, start_sec: u32) -> Vec<String> {
     let mut args = vec![
         format!("--force-media-title={title}"),
         "--slang=en,eng,enUS".into(),
@@ -209,7 +215,7 @@ fn without_bundle(value: &str, bundle: &str) -> String {
 }
 
 /// An AppImage points libraries and plugins at its own copies, which other programs cannot use.
-fn leave_bundle(command: &mut Command) {
+pub(crate) fn leave_bundle(command: &mut Command) {
     let bundle = std::env::var("APPDIR").unwrap_or_default();
     if !cfg!(target_os = "linux") || bundle.is_empty() {
         return;
@@ -285,7 +291,7 @@ pub async fn launch_external_player(
     let program = resolve(&mut saved, request.player)
         .ok_or_else(|| format!("{} was not found on this computer", request.player.label()))?;
     let args = match request.player {
-        Player::Mpv => mpv_args(&url, &request.title, request.start_sec),
+        Player::Mpv => mpv_args(url.as_str(), &request.title, request.start_sec),
         Player::Syncplay => {
             let room = request.room.as_ref().ok_or("Syncplay room is missing")?;
             syncplay_args(&url, room, resolve(&mut saved, Player::Mpv).as_deref())
@@ -330,11 +336,11 @@ mod tests {
     #[test]
     fn mpv_resumes_and_keeps_the_stream_last() {
         let url = stream_url(&page(), "/api/playback/native-stream/abc").unwrap();
-        let args = mpv_args(&url, "--script=evil.lua", 90);
+        let args = mpv_args(url.as_str(), "--script=evil.lua", 90);
         assert_eq!(args[0], "--force-media-title=--script=evil.lua");
         assert!(args.contains(&"--start=90".to_string()));
         assert_eq!(args[args.len() - 2..], ["--".to_string(), url.to_string()]);
-        assert!(!mpv_args(&url, "x", 3)
+        assert!(!mpv_args(url.as_str(), "x", 3)
             .iter()
             .any(|a| a.starts_with("--start")));
     }
