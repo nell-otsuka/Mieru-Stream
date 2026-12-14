@@ -72,7 +72,6 @@ export function SyncplayPanel({
             <span className="text-[11px] text-zinc-500">Or join a room</span>
             <WatchPartyList
               parties={parties}
-              currentUserName={currentUser.displayName}
               onJoin={onJoinParty}
             />
           </div>
@@ -96,7 +95,6 @@ export function SyncplayPanel({
 
       <SyncplayChat
         messages={messages}
-        currentUserName={currentUser.displayName}
         onSendMessage={onSendMessage}
       />
     </div>
