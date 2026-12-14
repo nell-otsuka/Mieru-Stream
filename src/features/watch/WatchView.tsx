@@ -7,7 +7,6 @@ import {
   MoreHorizontal,
   Sparkles,
   Undo2,
-  Users,
   X,
 } from 'lucide-react';
 import {
@@ -69,12 +68,6 @@ interface WatchViewProps {
     seasonNumber?: number,
     startSec?: number
   ) => void;
-  onLaunchExternalSyncplay: (
-    item: MediaItem,
-    epNumber?: number,
-    seasonNumber?: number,
-    startSec?: number
-  ) => void;
   onFetchSubtitles: (item: MediaItem) => void;
   onReplaceSubtitles: (item: MediaItem, episode?: { season: number; episode: number }) => void;
   onUpdateProfile: (patch: Partial<UserAccount>) => void;
@@ -99,7 +92,6 @@ export function WatchView({
   onOpenReleases,
   hasExternalPlayers,
   onLaunchExternalMpv,
-  onLaunchExternalSyncplay,
   onFetchSubtitles,
   onReplaceSubtitles,
   onUpdateProfile,
@@ -720,24 +712,6 @@ export function WatchView({
                   <ExternalLink className="h-3.5 w-3.5 text-zinc-400" />
                   Open in MPV
                 </button>
-                {currentUser.syncplayEnabled && (
-                  <button
-                    onClick={() => {
-                      player.setIsPlaying(false);
-                      onLaunchExternalSyncplay(
-                        item,
-                        currentEpisode?.number,
-                        playingSeason,
-                        player.currentTime
-                      );
-                      setOpenMenu(null);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-zinc-200 hover:bg-white/10"
-                  >
-                    <Users className="h-3.5 w-3.5 text-zinc-400" />
-                    Open in Syncplay
-                  </button>
-                )}
               </PopoverPanel>
             </div>
           )}

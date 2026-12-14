@@ -15,17 +15,15 @@ export async function openServerPicker(): Promise<void> {
   await invoke('open_server_picker');
 }
 
-export type ExternalPlayer = 'mpv' | 'syncplay';
-
-/** File name of each player found on this computer, or null when it is missing. */
-export type ExternalPlayers = Record<ExternalPlayer, string | null>;
+/** File name of MPV as found on this computer, or null when it is missing. */
+export interface ExternalPlayers {
+  mpv: string | null;
+}
 
 export interface ExternalLaunchRequest {
-  player: ExternalPlayer;
   streamPath: string;
   title: string;
   startSec: number;
-  room?: { server: string; name: string; username: string };
 }
 
 export async function getExternalPlayers(): Promise<ExternalPlayers | null> {
@@ -38,14 +36,15 @@ export async function getExternalPlayers(): Promise<ExternalPlayers | null> {
   }
 }
 
-export async function chooseExternalPlayer(player: ExternalPlayer): Promise<ExternalPlayers> {
-  const { invoke } = await import('@tauri-apps/api/core');
-  return invoke<ExternalPlayers>('choose_external_player', { player });
+// Desktop apps up to 0.4.0 also launch Syncplay, so they need to be told which player
+export async function chooseExternalPlayer(): Promise<ExternalPlayers> {
+  return invokeDesktop<ExternalPlayers>('choose_external_player', { player: 'mpv' });
 }
 
 export async function launchExternalPlayer(request: ExternalLaunchRequest): Promise<void> {
-  const { invoke } = await import('@tauri-apps/api/core');
-  await invoke('launch_external_player', { request });
+  return invokeDesktop<void>('launch_external_player', {
+    request: { ...request, player: 'mpv' },
+  });
 }
 
 export interface ScreenshotSettings {
