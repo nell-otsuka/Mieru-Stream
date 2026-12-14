@@ -1,11 +1,11 @@
 # Project Handoff & Live State
 
-> Updated: 2026-12-14 | Latest change on `main`: PR #227 | Release: `v0.4.0` (server image, server download, desktop apps) | Tests: `504/504` Vitest, `10/10` desktop (`cargo test`)
+> Updated: 2026-12-14 | Latest change on `main`: PR #233 | Release: `v0.4.0` (server image, server download, desktop apps) | Tests: `504/504` Vitest, `10/10` desktop (`cargo test`)
 
 ## Current State
 - The app is now called Yotsuba Clover (issue #199, PR #200 and #201). The repo is `nell-otsuka/Yotsuba-Clover`, the sign-in cookie is `yotsuba_session`, the desktop app id is `com.yotsubaclover.desktop` (it installs as a new app), and new downloads use the qBittorrent category `yotsuba`.
 - Settings > General > Subtitles holds the OpenSubtitles.com account (PR #198). Set `OPENSUBTITLES_API_KEY` in `.env` so a login is checked before it is saved.
-- MPV is a screen for the player and watch parties (issue #230): `src-tauri/src/mpv_screen.rs` controls it over IPC, `src/hooks/useMpvScreen.ts` keeps it matching the player. It needs a desktop release newer than `v0.4.0`; older apps fall back to a plain MPV launch (not tested). Open in MPV on the title page is still a plain launch.
+- MPV is a screen for the player and watch parties (issue #230, PR #233): `src-tauri/src/mpv_screen.rs` controls it over IPC, `src/hooks/useMpvScreen.ts` keeps it matching the player. It needs a desktop release newer than `v0.4.0`; older apps fall back to a plain MPV launch (not tested). Open in MPV on the title page is still a plain launch.
 - New messages show over the video in web fullscreen and in MPV (issue #231), with a switch in Settings > Syncplay.
 - Open in Syncplay is removed (issue #232). A Syncplay program joining a room no longer restarts it (issue #228).
 - Watch party sync was rebuilt on the official Syncplay client rules (issue #213, PR #218):
