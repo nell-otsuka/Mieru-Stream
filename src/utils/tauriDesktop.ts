@@ -81,3 +81,40 @@ export async function saveScreenshotToFolder(png: Blob, fileName: string): Promi
     headers: { 'x-file-name': encodeURIComponent(fileName) },
   });
 }
+
+// MPV as the screen for the app
+
+export interface MpvOpenRequest {
+  streamPath: string;
+  title: string;
+  startSec: number;
+  inRoom: boolean;
+}
+
+export interface MpvState {
+  position: number;
+  paused: boolean;
+  /** Seeking or waiting for the network, so the position is not moving. */
+  loading: boolean;
+  ended: boolean;
+}
+
+export interface MpvChange {
+  seek?: number;
+  paused?: boolean;
+  speed?: number;
+}
+
+async function invokeDesktop<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  const { invoke } = await import('@tauri-apps/api/core');
+  return invoke<T>(command, args);
+}
+
+export const mpvScreen = {
+  open: (request: MpvOpenRequest) => invokeDesktop<void>('mpv_open', { request }),
+  /** Null once the MPV window has been closed. */
+  state: () => invokeDesktop<MpvState | null>('mpv_state'),
+  apply: (change: MpvChange) => invokeDesktop<void>('mpv_apply', { change }),
+  showText: (text: string) => invokeDesktop<void>('mpv_show_text', { text }),
+  close: () => invokeDesktop<void>('mpv_close'),
+};

@@ -46,6 +46,7 @@ import { SyncplayChat } from './SyncplayChat';
 import { SyncplayRoomHeader } from './SyncplayRoomHeader';
 import { VideoViewport } from './VideoViewport';
 import { EpisodePager } from './EpisodePager';
+import { MpvScreen } from './MpvScreen';
 import { WatchRailTab, WatchSideRail } from './WatchSideRail';
 import { WatchShowInfo } from './WatchShowInfo';
 import { playLockReason } from '../../utils/syncplayReady';
@@ -118,26 +119,31 @@ export function WatchView({
     initialSeason || item.resumeSeason || seasonGroups[0]?.seasonNum || 1
   );
   const [browsingSeason, setBrowsingSeason] = useState(playingSeason);
-  const [epNum, setEpNum] = useState(
-    initialEpisode || item.resumeEpisode || (hasEpisodes ? 1 : 0)
-  );
-  const [railTab, setRailTab] = useState<WatchRailTab>(
-    hasEpisodes ? 'episodes' : 'syncplay'
-  );
+  const [epNum, setEpNum] = useState(initialEpisode || item.resumeEpisode || (hasEpisodes ? 1 : 0));
+  const [railTab, setRailTab] = useState<WatchRailTab>(hasEpisodes ? 'episodes' : 'syncplay');
   const [openMenu, setOpenMenu] = useState<PlayerPopoverId>(null);
 
   // The last loaded video keeps playing while the next episode loads, so it remembers its episode
-  const [loaded, setLoaded] = useState<{ id: string; info: PlaybackInfo } | null>(null);
+  const [loaded, setLoaded] = useState<{
+    id: string;
+    info: PlaybackInfo;
+  } | null>(null);
   const playbackInfo = loaded?.info ?? null;
   const [loadingStream, setLoadingStream] = useState(false);
   const [liveDurationSec, setLiveDurationSec] = useState<number | null>(null);
   const [bufferedPct, setBufferedPct] = useState<number>(0);
   const [selectedAudioIdx, setSelectedAudioIdx] = useState<number | undefined>(undefined);
   const [selectedSubIdx, setSelectedSubIdx] = useState<number | null>(null);
-  const [seekRequest, setSeekRequest] = useState<{ sec: number; nonce: number } | null>(null);
+  const [seekRequest, setSeekRequest] = useState<{
+    sec: number;
+    nonce: number;
+  } | null>(null);
   const [mouseActive, setMouseActive] = useState(true);
   const [syncConnected, setSyncConnected] = useState(false);
   const [fsChatOpen, setFsChatOpen] = useState(false);
+  /** The episode is playing in MPV instead of here. */
+  const [inMpv, setInMpv] = useState(false);
+  const mpvPositionRef = useRef<(() => number) | null>(null);
   const [lastSeenMsgId, setLastSeenMsgId] = useState<number | null>(null);
 
   const playerRef = useRef<HTMLDivElement>(null);
@@ -147,7 +153,10 @@ export function WatchView({
   const hideControlsTimerRef = useRef<number | null>(null);
   // Parts the viewer unskipped play from then on, until the page is reloaded
   const unskippedRef = useRef(new Set<SkipKind>());
-  const [lastSkip, setLastSkip] = useState<{ kind: SkipKind; startSec: number } | null>(null);
+  const [lastSkip, setLastSkip] = useState<{
+    kind: SkipKind;
+    startSec: number;
+  } | null>(null);
   const progressDirtyRef = useRef(false);
   const latestProgressRef = useRef<{
     item: MediaItem;
@@ -213,9 +222,7 @@ export function WatchView({
         if (cancelled) return;
         setLoaded({ id: playableJellyfinId, info });
         if (info.durationSec > 0) setLiveDurationSec(info.durationSec);
-        setSelectedAudioIdx(
-          pickPreferredAudioIndex(info.audioTracks, item.category === 'anime')
-        );
+        setSelectedAudioIdx(pickPreferredAudioIndex(info.audioTracks, item.category === 'anime'));
         setSelectedSubIdx(
           pickPreferredSubtitleIndex(info.subtitleTracks, currentUser.preferredSubs)
         );
@@ -237,8 +244,8 @@ export function WatchView({
   const startSec = playbackInfo
     ? playbackInfo.resumeSec
     : item.resumeMinutes && (!hasEpisodes || epNum === item.resumeEpisode)
-    ? Math.min(durationSec - 30, item.resumeMinutes * 60)
-    : 0;
+      ? Math.min(durationSec - 30, item.resumeMinutes * 60)
+      : 0;
 
   const triggerSeek = useCallback((sec: number) => {
     progressDirtyRef.current = true;
@@ -302,6 +309,7 @@ export function WatchView({
   /** The exact time of the video once it has loaded, else the page's own copy. */
   const playerTime = player.currentTime;
   const currentPosition = useCallback(() => {
+    if (mpvPositionRef.current) return mpvPositionRef.current();
     const video = videoElementRef.current;
     return video && video.readyState >= 1 ? video.currentTime : playerTime;
   }, [playerTime]);
@@ -311,7 +319,10 @@ export function WatchView({
     fileName: syncFileName,
     durationSec,
     notify: onNotify,
-    getPlayer: () => ({ position: currentPosition(), paused: !player.isPlaying }),
+    getPlayer: () => ({
+      position: currentPosition(),
+      paused: !player.isPlaying,
+    }),
     onCommand: (command) => {
       if (command.seek !== undefined) {
         player.setCurrentTime(command.seek);
@@ -354,14 +365,18 @@ export function WatchView({
   const isChatVisible =
     currentUser.syncplayEnabled &&
     sync.connected &&
-    (player.isFullscreen
-      ? fsChatOpen
-      : hasRightRail && (!hasEpisodes || railTab === 'syncplay'));
+    (player.isFullscreen ? fsChatOpen : hasRightRail && (!hasEpisodes || railTab === 'syncplay'));
 
   const chatPopups = useChatPopups(
     sync.messages,
     currentUser.displayName,
-    player.isFullscreen && sync.connected && !fsChatOpen && loadChatPopups(),
+    player.isFullscreen && sync.connected && !fsChatOpen && loadChatPopups()
+  );
+
+  const mpvPopups = useChatPopups(
+    sync.messages,
+    currentUser.displayName,
+    inMpv && sync.connected && loadChatPopups()
   );
 
   useEffect(() => {
@@ -530,7 +545,12 @@ export function WatchView({
     handleSeek(lastSkip.startSec);
   }, [lastSkip, handleSeek]);
 
-  const playLock = playLockReason(sync.connected, currentUser.displayName, sync.isReady, sync.peers);
+  const playLock = playLockReason(
+    sync.connected,
+    currentUser.displayName,
+    sync.isReady,
+    sync.peers
+  );
 
   const handleTogglePlay = useCallback(() => {
     const next = !player.isPlaying;
@@ -543,7 +563,29 @@ export function WatchView({
   seekRef.current = handleSeek;
 
   // Auto-hide bottom player bar + cursor after 2.5s of mouse stillness while playing
-  const controlsVisible = !player.isPlaying || Boolean(openMenu) || mouseActive;
+  const controlsVisible = inMpv || !player.isPlaying || Boolean(openMenu) || mouseActive;
+
+  const leaveMpv = () => {
+    // The video here takes over where MPV was
+    triggerSeek(currentPosition());
+    if (!sync.connected) player.setIsPlaying(false);
+    setInMpv(false);
+  };
+
+  const handleEnded = () => {
+    progressDirtyRef.current = false;
+    onWatchProgressRef.current(item, {
+      positionSec: durationSec,
+      durationSec,
+      seasonNumber: currentEpisode ? playingSeason : undefined,
+      episodeNumber: currentEpisode?.number,
+    });
+    if (player.autoNext && nextEpObj) {
+      selectEpisode(nextEpObj.number, nextEpObj.season || 1);
+    } else {
+      player.setIsPlaying(false);
+    }
+  };
 
   const bumpControlsVisibility = useCallback(() => {
     setMouseActive(true);
@@ -661,14 +703,17 @@ export function WatchView({
               >
                 <button
                   onClick={() => {
-                    player.setIsPlaying(false);
+                    setOpenMenu(null);
+                    if (playbackInfo) {
+                      setInMpv(true);
+                      return;
+                    }
                     onLaunchExternalMpv(
                       item,
                       currentEpisode?.number,
                       playingSeason,
                       player.currentTime
                     );
-                    setOpenMenu(null);
                   }}
                   className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-zinc-200 hover:bg-white/10"
                 >
@@ -704,7 +749,9 @@ export function WatchView({
           sits next to the side pane under it. */}
       <div
         className={`relative z-[25] grid grid-cols-1 gap-5 ${
-          hasRightRail ? 'md:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_340px]' : ''
+          hasRightRail
+            ? 'md:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_340px]'
+            : ''
         }`}
       >
         <div className={effectiveTheaterMode ? 'contents' : 'flex flex-col gap-3.5'}>
@@ -717,8 +764,8 @@ export function WatchView({
                   ? 'window-fullscreen fixed inset-0 h-screen w-screen rounded-none border-0'
                   : 'relative h-screen rounded-none border-0'
                 : effectiveTheaterMode
-                ? 'relative h-[calc(100vh-164px)] min-h-[380px] rounded-2xl md:col-span-2'
-                : 'relative aspect-video max-h-[calc(100vh-180px)] rounded-2xl'
+                  ? 'relative h-[calc(100vh-164px)] min-h-[380px] rounded-2xl md:col-span-2'
+                  : 'relative aspect-video max-h-[calc(100vh-180px)] rounded-2xl'
             }`}
           >
             <div
@@ -729,51 +776,84 @@ export function WatchView({
               onClick={() => setOpenMenu(null)}
               className={`relative h-full min-w-0 flex-1 ${!controlsVisible ? 'cursor-none' : ''}`}
             >
-              <VideoViewport
-                playbackInfo={playbackInfo}
-                saveProgress={(report) => onSaveProgress(item, report)}
-                loadingStream={loadingStream}
-                fallbackImage={currentEpisode?.still || item.backdrop}
-                title={item.title}
-                isPlaying={player.isPlaying}
-                controlsVisible={controlsVisible}
-                volume={player.volume}
-                muted={player.muted}
-                playbackRate={player.playbackRate}
-                theaterMode={effectiveTheaterMode}
-                isFullscreen={player.isFullscreen}
-                selectedAudioIndex={selectedAudioIdx}
-                selectedSubtitle={selectedSubtitleObj}
-                subtitleSize={currentUser.subtitleSize}
-                keepHonorifics={currentUser.subtitleHonorifics}
-                seekRequest={seekRequest}
-                videoElementRef={videoElementRef}
-                onTogglePlay={handleTogglePlay}
-                playLock={playLock}
-                onToggleFullscreen={player.toggleFullscreen}
-                onTimeUpdate={(sec) => {
-                  progressDirtyRef.current = true;
-                  player.setCurrentTime(sec);
-                }}
-                onDurationChange={setLiveDurationSec}
-                onBufferedChange={setBufferedPct}
-                onPlayingStateChange={player.setIsPlaying}
-                onLoadingChange={sync.reportLoading}
-                onEnded={() => {
-                  progressDirtyRef.current = false;
-                  onWatchProgressRef.current(item, {
-                    positionSec: durationSec,
-                    durationSec,
-                    seasonNumber: currentEpisode ? playingSeason : undefined,
-                    episodeNumber: currentEpisode?.number,
-                  });
-                  if (player.autoNext && nextEpObj) {
-                    selectEpisode(nextEpObj.number, nextEpObj.season || 1);
-                  } else {
+              {inMpv && playbackInfo ? (
+                <MpvScreen
+                  image={currentEpisode?.still || item.backdrop}
+                  itemId={playbackInfo.itemId}
+                  mediaSourceId={playbackInfo.mediaSourceId}
+                  title={syncFileName}
+                  startSec={currentPosition()}
+                  inRoom={sync.connected}
+                  isPlaying={player.isPlaying}
+                  roomSpeed={inWatchParty ? syncRate : null}
+                  seekRequest={seekRequest}
+                  messages={mpvPopups}
+                  positionRef={mpvPositionRef}
+                  saveProgress={(report) => onSaveProgress(item, report)}
+                  onTime={(sec) => {
+                    progressDirtyRef.current = true;
+                    player.setCurrentTime(sec);
+                  }}
+                  onViewerPause={(paused, position) => {
+                    if (!paused && playLock) return playLock;
+                    player.setIsPlaying(!paused);
+                    sync.sendAction(position, paused, false);
+                    return null;
+                  }}
+                  onViewerSeek={(position) => {
+                    player.setCurrentTime(position);
+                    sync.sendAction(position, !player.isPlaying, true);
+                  }}
+                  onLoading={sync.reportLoading}
+                  onEnded={handleEnded}
+                  onClosed={leaveMpv}
+                  onWatchHere={leaveMpv}
+                  onFailed={() => {
+                    // Such as an older desktop app: MPV still opens, on its own
+                    leaveMpv();
                     player.setIsPlaying(false);
-                  }
-                }}
-              />
+                    onLaunchExternalMpv(
+                      item,
+                      currentEpisode?.number,
+                      playingSeason,
+                      currentPosition()
+                    );
+                  }}
+                />
+              ) : (
+                <VideoViewport
+                  playbackInfo={playbackInfo}
+                  saveProgress={(report) => onSaveProgress(item, report)}
+                  loadingStream={loadingStream}
+                  fallbackImage={currentEpisode?.still || item.backdrop}
+                  title={item.title}
+                  isPlaying={player.isPlaying}
+                  controlsVisible={controlsVisible}
+                  volume={player.volume}
+                  muted={player.muted}
+                  playbackRate={player.playbackRate}
+                  theaterMode={effectiveTheaterMode}
+                  isFullscreen={player.isFullscreen}
+                  selectedAudioIndex={selectedAudioIdx}
+                  selectedSubtitle={selectedSubtitleObj}
+                  subtitleSize={currentUser.subtitleSize}
+                  keepHonorifics={currentUser.subtitleHonorifics}
+                  seekRequest={seekRequest}
+                  videoElementRef={videoElementRef}
+                  onTogglePlay={handleTogglePlay}
+                  playLock={playLock}
+                  onToggleFullscreen={player.toggleFullscreen}
+                  onTimeUpdate={(sec) => {
+                    progressDirtyRef.current = true;
+                    player.setCurrentTime(sec);
+                  }}
+                  onDurationChange={setLiveDurationSec}
+                  onBufferedChange={setBufferedPct}
+                  onPlayingStateChange={player.setIsPlaying}
+                  onLoadingChange={sync.reportLoading}
+                  onEnded={handleEnded}
+                />
+              )}
 
               {player.isBoosted && (
                 <div className="pointer-events-none absolute left-1/2 top-10 z-20 -translate-x-1/2">
