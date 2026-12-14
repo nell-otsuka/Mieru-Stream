@@ -8,6 +8,8 @@ export interface SyncplayPeer {
   isReady: boolean;
   fileName?: string;
   avatarUrl?: string;
+  /** Watching in this app, rather than with the Syncplay program. */
+  inApp?: boolean;
 }
 
 export interface SessionSettings {
@@ -397,10 +399,10 @@ export class SyncSession {
   }
 
   private emitPeers() {
-    const peers = Array.from(this.peers.values(), (peer) => ({
-      ...peer,
-      avatarUrl: this.names.avatarFor(peer.username),
-    }));
+    const peers = Array.from(this.peers.values(), (peer) => {
+      const avatarUrl = this.names.avatarFor(peer.username);
+      return { ...peer, avatarUrl, inApp: Boolean(avatarUrl) };
+    });
     this.links.toBrowser({ type: 'peers', peers });
   }
 
