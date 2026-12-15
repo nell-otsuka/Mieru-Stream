@@ -694,15 +694,14 @@ export function WatchView({
             />
           )}
 
-          {hasExternalPlayers && (
+          {hasExternalPlayers && !inMpv && (
             <div ref={externalMenuRef} className="relative">
               <button
                 onClick={() => setOpenMenu(openMenu === 'external' ? null : 'external')}
-                aria-label="External players"
-                className="glass-pill inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-zinc-300 hover:text-white"
+                aria-label="More actions"
+                className="glass-pill inline-flex h-9 w-9 items-center justify-center rounded-xl text-zinc-300 hover:text-white"
               >
                 <MoreHorizontal className="h-4 w-4" />
-                <span className="hidden sm:inline">External</span>
               </button>
 
               <PopoverPanel
