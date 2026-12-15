@@ -1,4 +1,4 @@
-import { AlertTriangle, Bookmark, Check, Play, Download, Star, Tv2, Film } from 'lucide-react';
+import { AlertTriangle, Bookmark, Play, Download, Star, Tv2, Film } from 'lucide-react';
 import { MediaItem } from '../../types';
 import { summarizeDownloads } from '../../utils/downloads';
 import { isMovieFormat } from '../../utils/format';
@@ -98,11 +98,9 @@ export function PosterCard({
                       : 'border-white/20 bg-black/70 text-zinc-100 hover:border-white/35 hover:bg-black/85'
                   }`}
                 >
-                  {item.inWatchlist ? (
-                    <Check className="h-[18px] w-[18px]" />
-                  ) : (
-                    <Bookmark className="h-[18px] w-[18px]" />
-                  )}
+                  <Bookmark
+                    className={`h-[18px] w-[18px] ${item.inWatchlist ? 'fill-current' : ''}`}
+                  />
                 </button>
               )}
             </>
