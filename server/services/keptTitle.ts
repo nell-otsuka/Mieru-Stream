@@ -14,7 +14,7 @@ export async function keepTitle(
   seerr: Pick<SeerrClient, 'getMediaDetail'>,
   title: KeptTitle,
   artwork?: Pick<ArtworkStore, 'getUrls'>
-): Promise<CatalogMediaEntry & { artworkBytes: number }> {
+): Promise<CatalogMediaEntry & { artworkBytes?: number }> {
   const mediaType = isMovieFormat(title.format) ? 'movie' : 'tv';
   const custom = artwork ? artwork.getUrls(mediaType, title.tmdbId) : { artworkBytes: 0 };
   const detail = await seerr
@@ -23,5 +23,5 @@ export async function keepTitle(
   const poster = custom.poster || detail?.poster || '';
   const backdrop = custom.backdrop || detail?.backdrop || poster;
   const saved = catalog.upsert({ ...title, poster, backdrop });
-  return { ...saved, artworkBytes: custom.artworkBytes };
+  return custom.artworkBytes > 0 ? { ...saved, artworkBytes: custom.artworkBytes } : saved;
 }
