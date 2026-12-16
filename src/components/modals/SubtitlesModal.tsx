@@ -329,24 +329,17 @@ function SubtitlesManager({
                   <span>{p.name}</span>
                 </span>
               ) : (
-                <span
-                  key={p.name}
-                  className="group relative inline-flex items-center gap-1 text-amber-300"
-                >
-                  <span
-                    tabIndex={0}
-                    aria-label={`${p.name}: ${formatProviderWarning(p)}`}
-                    className="inline-flex cursor-help items-center outline-none"
-                  >
+                <span key={p.name} className="inline-flex items-center gap-1 text-amber-300">
+                  <span className="group relative inline-flex items-center">
                     <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute left-0 top-full z-40 mt-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-[#111117] px-2.5 py-1 text-[11px] font-medium text-amber-200 opacity-0 shadow-xl transition-opacity duration-150 group-hover:opacity-100"
+                    >
+                      {formatProviderWarning(p)}
+                    </span>
                   </span>
                   <span>{p.name}</span>
-                  <span
-                    role="tooltip"
-                    className="pointer-events-none absolute left-0 top-full z-40 mt-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-[#111117] px-2.5 py-1 text-[11px] font-medium text-amber-200 opacity-0 shadow-xl transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
-                  >
-                    {formatProviderWarning(p)}
-                  </span>
                 </span>
               )
             )
