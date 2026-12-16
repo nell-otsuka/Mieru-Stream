@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Volume2 } from 'lucide-react';
 import { SelectMenu } from '../../components/ui/SelectMenu';
+import { SliderBar } from '../../components/ui/SliderBar';
 import { ToggleSwitch } from '../../components/ui/ToggleSwitch';
 import { UserAccount } from '../../types';
 import { MAX_POPUP_LIMIT, MIN_POPUP_LIMIT } from '../../utils/chat';
@@ -111,15 +112,12 @@ export function SyncplaySection({ currentUser, onUpdateUser }: SyncplaySectionPr
             {chatSound && (
               <div className="flex flex-wrap items-center gap-3 border-t border-white/[0.06] pt-3">
                 <span className="text-xs text-zinc-400">Volume</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={chatSoundVolume}
-                  aria-label="Notification sound volume"
-                  onChange={(e) => updateChatSoundVolume(Number(e.target.value))}
-                  className="h-1.5 min-w-[120px] flex-1 cursor-pointer accent-[var(--accent)]"
+                <SliderBar
+                  ariaLabel="Notification sound volume"
+                  size="sm"
+                  className="min-w-[120px] flex-1"
+                  valuePct={chatSoundVolume}
+                  onChangePct={(pct) => updateChatSoundVolume(Math.round(pct))}
                 />
                 <span className="w-9 text-right text-xs tabular-nums text-zinc-300">
                   {chatSoundVolume}%
