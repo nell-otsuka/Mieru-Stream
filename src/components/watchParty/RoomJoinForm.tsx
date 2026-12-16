@@ -1,12 +1,6 @@
 import { FormEvent, useState } from 'react';
-import { ArrowLeft, Loader2, LogIn, X } from 'lucide-react';
+import { ArrowLeft, Loader2, LogIn } from 'lucide-react';
 import { ExternalRoomRequest } from '../../types';
-import {
-  loadRecentSyncplayRooms,
-  RecentSyncplayRoom,
-  rememberSyncplayRoom,
-  removeRecentSyncplayRoom,
-} from '../../utils/recentSyncplayRooms';
 
 interface RoomJoinFormProps {
   defaultServer: string;
@@ -27,28 +21,20 @@ export function RoomJoinForm({
   onSubmit,
   className = '',
 }: RoomJoinFormProps) {
-  const [recentRooms, setRecentRooms] = useState<RecentSyncplayRoom[]>(() =>
-    loadRecentSyncplayRooms()
-  );
-  const [server, setServer] = useState(() => recentRooms[0]?.server || defaultServer);
-  const [room, setRoom] = useState(() => recentRooms[0]?.name || defaultRoomName);
+  const [server, setServer] = useState(defaultServer);
+  const [room, setRoom] = useState(defaultRoomName);
   const [password, setPassword] = useState('');
-
-  const submitRoom = (target: ExternalRoomRequest) => {
-    const trimmedServer = target.server.trim() || defaultServer;
-    const trimmedRoom = target.name.trim();
-    if (!trimmedRoom || !trimmedServer || connecting) return;
-    setRecentRooms(rememberSyncplayRoom({ name: trimmedRoom, server: trimmedServer }));
-    onSubmit({
-      name: trimmedRoom,
-      server: trimmedServer,
-      password: target.password || undefined,
-    });
-  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    submitRoom({ name: room, server, password: password || undefined });
+    const trimmedServer = server.trim() || defaultServer;
+    const trimmedRoom = room.trim();
+    if (!trimmedRoom || !trimmedServer || connecting) return;
+    onSubmit({
+      name: trimmedRoom,
+      server: trimmedServer,
+      password: password || undefined,
+    });
   };
 
   return (
@@ -72,38 +58,6 @@ export function RoomJoinForm({
         <p className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
           {error}
         </p>
-      )}
-
-      {recentRooms.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-medium text-zinc-500">Recent rooms</span>
-          <div className="flex flex-wrap gap-1.5">
-            {recentRooms.map((r) => (
-              <div
-                key={`${r.server}/${r.name}`}
-                className="inline-flex max-w-full items-center rounded-lg border border-white/10 bg-white/[0.04] text-[11px] text-zinc-200 transition-colors hover:border-white/20 hover:bg-white/[0.08]"
-              >
-                <button
-                  type="button"
-                  disabled={connecting}
-                  title={`${r.name} (${r.server})`}
-                  onClick={() => submitRoom(r)}
-                  className="max-w-[180px] truncate px-2 py-1 text-left font-medium hover:text-white"
-                >
-                  {r.name}
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Remove ${r.name}`}
-                  onClick={() => setRecentRooms(removeRecentSyncplayRoom(r))}
-                  className="pr-1.5 text-zinc-500 hover:text-zinc-200"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
       )}
 
       <label className="flex flex-col gap-1">
