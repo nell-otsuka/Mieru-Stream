@@ -404,11 +404,6 @@ function SubtitlesManager({
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2.5">
-                    <ToggleSwitch
-                      checked={!track.hidden}
-                      onChange={(enabled) => void handleToggleTrack(track, enabled)}
-                      ariaLabel={`${track.hidden ? 'Enable' : 'Disable'} ${track.label}`}
-                    />
                     {track.isExternal && track.path && (
                       <button
                         type="button"
@@ -425,6 +420,11 @@ function SubtitlesManager({
                         )}
                       </button>
                     )}
+                    <ToggleSwitch
+                      checked={!track.hidden}
+                      onChange={(enabled) => void handleToggleTrack(track, enabled)}
+                      ariaLabel={`${track.hidden ? 'Enable' : 'Disable'} ${track.label}`}
+                    />
                   </div>
                 </div>
               ))}
