@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Volume2 } from 'lucide-react';
 import { SelectMenu } from '../../components/ui/SelectMenu';
 import { ToggleSwitch } from '../../components/ui/ToggleSwitch';
 import { UserAccount } from '../../types';
@@ -8,7 +9,13 @@ import {
   loadChatPopupModes,
   saveChatPopupModes,
 } from '../../utils/chatPopupSetting';
-import { loadChatSoundEnabled, saveChatSoundEnabled } from '../../utils/chatSound';
+import {
+  loadChatSoundEnabled,
+  loadChatSoundVolume,
+  playChatNotificationSound,
+  saveChatSoundEnabled,
+  saveChatSoundVolume,
+} from '../../utils/chatSound';
 
 interface SyncplaySectionProps {
   currentUser: UserAccount;
@@ -34,6 +41,7 @@ const MAX_MESSAGE_OPTIONS = Array.from(
 export function SyncplaySection({ currentUser, onUpdateUser }: SyncplaySectionProps) {
   const [popupModes, setPopupModes] = useState<ChatPopupModes>(() => loadChatPopupModes());
   const [chatSound, setChatSound] = useState<boolean>(() => loadChatSoundEnabled());
+  const [chatSoundVolume, setChatSoundVolume] = useState<number>(() => loadChatSoundVolume());
 
   const updatePopupModes = (patch: Partial<ChatPopupModes>) => {
     const updated = { ...popupModes, ...patch };
@@ -44,6 +52,11 @@ export function SyncplaySection({ currentUser, onUpdateUser }: SyncplaySectionPr
   const toggleChatSound = (next: boolean) => {
     saveChatSoundEnabled(next);
     setChatSound(next);
+  };
+
+  const updateChatSoundVolume = (next: number) => {
+    saveChatSoundVolume(next);
+    setChatSoundVolume(next);
   };
 
   return (
@@ -86,13 +99,41 @@ export function SyncplaySection({ currentUser, onUpdateUser }: SyncplaySectionPr
             />
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
-            <span className="text-xs text-zinc-200">Play sound on new messages</span>
-            <ToggleSwitch
-              checked={chatSound}
-              onChange={toggleChatSound}
-              ariaLabel="Play sound on new messages"
-            />
+          <div className="flex flex-col gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-zinc-200">Play sound on new messages</span>
+              <ToggleSwitch
+                checked={chatSound}
+                onChange={toggleChatSound}
+                ariaLabel="Play sound on new messages"
+              />
+            </div>
+            {chatSound && (
+              <div className="flex flex-wrap items-center gap-3 border-t border-white/[0.06] pt-3">
+                <span className="text-xs text-zinc-400">Volume</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={chatSoundVolume}
+                  aria-label="Notification sound volume"
+                  onChange={(e) => updateChatSoundVolume(Number(e.target.value))}
+                  className="h-1.5 min-w-[120px] flex-1 cursor-pointer accent-[var(--accent)]"
+                />
+                <span className="w-9 text-right text-xs tabular-nums text-zinc-300">
+                  {chatSoundVolume}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => playChatNotificationSound(chatSoundVolume)}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs font-medium text-zinc-200 transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
+                >
+                  <Volume2 className="h-3.5 w-3.5 text-zinc-400" />
+                  Test sound
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
