@@ -128,8 +128,23 @@ function SubtitlesManager({
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
   const [togglingKey, setTogglingKey] = useState<string | null>(null);
+  const [lastToggle, setLastToggle] = useState<{
+    label: string;
+    language: string;
+    codec: string;
+    isExternal: boolean;
+    hidden: boolean;
+    episode: number;
+    appliedNote?: string;
+  } | null>(null);
+  const [batchApplying, setBatchApplying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
+
+  const totalDownloadedEpisodes = useMemo(
+    () => seasons.reduce((sum, s) => sum + s.downloadedCount, 0),
+    [seasons]
+  );
 
   const targetQuery = useMemo(
     () =>
@@ -178,6 +193,7 @@ function SubtitlesManager({
 
   useEffect(() => {
     setLanguageFilter('all');
+    setLastToggle(null);
     void loadState();
     void runSearch();
   }, [loadState, runSearch]);
@@ -191,6 +207,16 @@ function SubtitlesManager({
     );
     try {
       await subtitlesApi.setVisibility(jellyfinItemId, track.trackKey, nextHidden);
+      if (!isMovie && item.jellyfinId && totalDownloadedEpisodes > 1 && episode !== undefined) {
+        setLastToggle({
+          label: track.label,
+          language: track.language,
+          codec: track.codec,
+          isExternal: track.isExternal,
+          hidden: nextHidden,
+          episode,
+        });
+      }
       onChanged?.(jellyfinItemId);
     } catch (err) {
       setTracks((prev) =>
@@ -199,6 +225,38 @@ function SubtitlesManager({
       setError(err instanceof Error ? err.message : 'Could not update subtitle visibility');
     } finally {
       setTogglingKey(null);
+    }
+  };
+
+  const handleApplyBatch = async (scopeSeason?: number) => {
+    if (!lastToggle || !item.jellyfinId || batchApplying) return;
+    setBatchApplying(true);
+    setError(null);
+    try {
+      const res = await subtitlesApi.setVisibilityBatch({
+        seriesJellyfinId: item.jellyfinId,
+        season: scopeSeason,
+        match: {
+          label: lastToggle.label,
+          language: lastToggle.language,
+          codec: lastToggle.codec,
+          isExternal: lastToggle.isExternal,
+        },
+        hidden: lastToggle.hidden,
+      });
+      setLastToggle((prev) =>
+        prev
+          ? {
+              ...prev,
+              appliedNote: `Applied to ${res.matchedEpisodes} of ${res.totalEpisodes} episodes`,
+            }
+          : null
+      );
+      if (jellyfinItemId) onChanged?.(jellyfinItemId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not apply to other episodes');
+    } finally {
+      setBatchApplying(false);
     }
   };
 
@@ -214,6 +272,7 @@ function SubtitlesManager({
         path: track.path,
       });
       await loadState();
+      setLastToggle(null);
       onChanged?.(targetQuery.jellyfinItemId);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not delete subtitle');
@@ -236,6 +295,7 @@ function SubtitlesManager({
       // Give Jellyfin a brief moment to index the new external subtitle file
       await new Promise((r) => window.setTimeout(r, 1200));
       await loadState();
+      setLastToggle(null);
       onChanged?.(targetQuery.jellyfinItemId);
     } catch (err) {
       setSearchError(err instanceof Error ? err.message : 'Could not download subtitle');
@@ -433,6 +493,49 @@ function SubtitlesManager({
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {lastToggle && !isMovie && totalDownloadedEpisodes > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-2 text-xs">
+              <span className="min-w-0 truncate text-zinc-300">
+                {lastToggle.appliedNote ? (
+                  <span className="text-emerald-300">{lastToggle.appliedNote}</span>
+                ) : (
+                  <>
+                    {lastToggle.hidden ? 'Disabled' : 'Enabled'}{' '}
+                    <span className="font-medium text-white">{lastToggle.label}</span> on Ep{' '}
+                    {lastToggle.episode}
+                  </>
+                )}
+              </span>
+
+              {!lastToggle.appliedNote && (
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {seasons.length > 1 && season !== undefined && downloadedEpisodes.length > 1 && (
+                    <button
+                      type="button"
+                      disabled={batchApplying}
+                      onClick={() => void handleApplyBatch(season)}
+                      className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.05] px-2.5 text-[11px] font-medium text-zinc-200 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white disabled:opacity-50"
+                    >
+                      {batchApplying && <Loader2 className="h-3 w-3 animate-spin" />}
+                      Apply to Season {season}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={batchApplying}
+                    onClick={() => void handleApplyBatch(undefined)}
+                    className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.05] px-2.5 text-[11px] font-medium text-zinc-200 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white disabled:opacity-50"
+                  >
+                    {batchApplying && <Loader2 className="h-3 w-3 animate-spin" />}
+                    {seasons.length > 1
+                      ? `All ${totalDownloadedEpisodes} episodes`
+                      : `Apply to all ${totalDownloadedEpisodes} episodes`}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </section>

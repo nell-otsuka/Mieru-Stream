@@ -88,4 +88,15 @@ export const subtitlesApi = {
       method: 'PATCH',
       body: JSON.stringify({ jellyfinItemId, trackKey, hidden }),
     }),
+
+  setVisibilityBatch: (payload: {
+    seriesJellyfinId: string;
+    season?: number;
+    match: { label: string; language: string; codec: string; isExternal: boolean };
+    hidden: boolean;
+  }) =>
+    apiFetch<{ matchedEpisodes: number; totalEpisodes: number }>('/api/subtitles/visibility/batch', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 };

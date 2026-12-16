@@ -28,6 +28,20 @@ export class SubtitleVisibilityStore {
   }
 
   setHidden(itemId: string, trackKey: string, hide: boolean): string[] {
+    this.applyOne(itemId, trackKey, hide);
+    this.save();
+    return this.getHidden(itemId);
+  }
+
+  setHiddenBatch(updates: { itemId: string; trackKey: string }[], hide: boolean): void {
+    if (updates.length === 0) return;
+    for (const u of updates) {
+      this.applyOne(u.itemId, u.trackKey, hide);
+    }
+    this.save();
+  }
+
+  private applyOne(itemId: string, trackKey: string, hide: boolean): void {
     let set = this.hidden.get(itemId);
     if (hide) {
       if (!set) {
@@ -39,8 +53,6 @@ export class SubtitleVisibilityStore {
       set.delete(trackKey);
       if (set.size === 0) this.hidden.delete(itemId);
     }
-    this.save();
-    return this.getHidden(itemId);
   }
 
   private save(): void {
@@ -63,4 +75,19 @@ export function subtitleTrackKey(stream: {
     if (base) return `ext:${base.toLowerCase()}`;
   }
   return stream.IsExternal ? `ext:${stream.Index}` : `emb:${stream.Index}`;
+}
+
+/** Normalized signature for matching the same subtitle track across episodes even if stream indexes shift. */
+export function subtitleTrackSignature(track: {
+  label: string;
+  language: string;
+  codec: string;
+  isExternal: boolean;
+}): string {
+  return [
+    track.label.trim().toLowerCase(),
+    track.language.trim().toLowerCase(),
+    track.codec.trim().toLowerCase(),
+    track.isExternal ? 'ext' : 'emb',
+  ].join('|');
 }

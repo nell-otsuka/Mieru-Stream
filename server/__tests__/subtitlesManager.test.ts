@@ -131,6 +131,48 @@ describe('subtitles manager routes', () => {
           },
         ],
       }),
+      getSeriesEpisodes: vi.fn().mockResolvedValue([
+        {
+          Id: 'ep-1',
+          ParentIndexNumber: 1,
+          IndexNumber: 1,
+          MediaSources: [
+            {
+              Id: 's1',
+              MediaStreams: [
+                { Type: 'Subtitle', Index: 2, Language: 'eng', Codec: 'ass', DisplayTitle: 'English - ASS', IsExternal: false },
+                { Type: 'Subtitle', Index: 3, Language: 'eng', Codec: 'ass', DisplayTitle: 'Honorifics - English - ASS', IsExternal: false },
+              ],
+            },
+          ],
+        },
+        {
+          Id: 'ep-2',
+          ParentIndexNumber: 1,
+          IndexNumber: 2,
+          MediaSources: [
+            {
+              Id: 's2',
+              MediaStreams: [
+                { Type: 'Subtitle', Index: 4, Language: 'eng', Codec: 'ass', DisplayTitle: 'Honorifics - English - ASS', IsExternal: false },
+              ],
+            },
+          ],
+        },
+        {
+          Id: 'ep-3',
+          ParentIndexNumber: 2,
+          IndexNumber: 1,
+          MediaSources: [
+            {
+              Id: 's3',
+              MediaStreams: [
+                { Type: 'Subtitle', Index: 2, Language: 'eng', Codec: 'ass', DisplayTitle: 'Honorifics - English - ASS', IsExternal: false },
+              ],
+            },
+          ],
+        },
+      ]),
       refreshItem,
     } as unknown as JellyfinClient;
 
@@ -228,5 +270,68 @@ describe('subtitles manager routes', () => {
     });
     expect(delRes.status).toBe(200);
     expect(deleteExternalSubtitle).toHaveBeenCalledTimes(1);
+  });
+
+  it('batch hides matching subtitle tracks across a season even when stream indexes shift', async () => {
+    const blocked = await fetch(`${base}/api/subtitles/visibility/batch`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: `${SESSION_COOKIE}=${memberCookie}`,
+      },
+      body: JSON.stringify({
+        seriesJellyfinId: 'series-1',
+        season: 1,
+        match: {
+          label: 'Honorifics - English - ASS',
+          language: 'eng',
+          codec: 'ass',
+          isExternal: false,
+        },
+        hidden: true,
+      }),
+    });
+    expect(blocked.status).toBe(403);
+
+    const s1Res = await fetch(`${base}/api/subtitles/visibility/batch`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: `${SESSION_COOKIE}=${adminCookie}`,
+      },
+      body: JSON.stringify({
+        seriesJellyfinId: 'series-1',
+        season: 1,
+        match: {
+          label: 'Honorifics - English - ASS',
+          language: 'eng',
+          codec: 'ass',
+          isExternal: false,
+        },
+        hidden: true,
+      }),
+    });
+    expect(s1Res.status).toBe(200);
+    expect(await s1Res.json()).toEqual({ matchedEpisodes: 2, totalEpisodes: 2 });
+
+    const allRes = await fetch(`${base}/api/subtitles/visibility/batch`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: `${SESSION_COOKIE}=${adminCookie}`,
+      },
+      body: JSON.stringify({
+        seriesJellyfinId: 'series-1',
+        match: {
+          label: 'Honorifics - English - ASS',
+          language: 'eng',
+          codec: 'ass',
+          isExternal: false,
+        },
+        hidden: true,
+      }),
+    });
+    expect(allRes.status).toBe(200);
+    expect(await allRes.json()).toEqual({ matchedEpisodes: 3, totalEpisodes: 3 });
   });
 });

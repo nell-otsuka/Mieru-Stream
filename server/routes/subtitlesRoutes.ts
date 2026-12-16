@@ -7,6 +7,7 @@ import { ArrTitles } from '../services/downloads/arrTitles.js';
 import { JellyfinClient } from '../services/jellyfinClient.js';
 import {
   subtitleTrackKey,
+  subtitleTrackSignature,
   SubtitleVisibilityStore,
 } from '../store/subtitleVisibilityStore.js';
 
@@ -258,6 +259,79 @@ export function createSubtitlesRoutes({
       hidden
     );
     res.json({ hiddenKeys });
+  });
+
+  // Admin: batch enable/disable a matching subtitle track across a season or all episodes of a series
+  router.patch('/visibility/batch', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    const session = req.session!;
+    const { seriesJellyfinId, season, match, hidden } = (req.body || {}) as {
+      seriesJellyfinId?: string;
+      season?: number;
+      match?: { label?: string; language?: string; codec?: string; isExternal?: boolean };
+      hidden?: boolean;
+    };
+    if (
+      !seriesJellyfinId?.trim() ||
+      !match ||
+      typeof match.label !== 'string' ||
+      typeof match.language !== 'string' ||
+      typeof match.codec !== 'string' ||
+      typeof match.isExternal !== 'boolean' ||
+      typeof hidden !== 'boolean'
+    ) {
+      res.status(400).json({ error: 'seriesJellyfinId, match track details, and hidden boolean are required' });
+      return;
+    }
+
+    const seasonNum =
+      season !== undefined && Number.isInteger(Number(season)) && Number(season) > 0
+        ? Number(season)
+        : null;
+
+    try {
+      const episodes = await jellyfin.getSeriesEpisodes(
+        session.userId,
+        session.jellyfinToken,
+        seriesJellyfinId.trim()
+      );
+      const scoped =
+        seasonNum === null
+          ? episodes
+          : episodes.filter((ep) => (ep.ParentIndexNumber || 1) === seasonNum);
+
+      const targetSig = subtitleTrackSignature({
+        label: match.label,
+        language: match.language,
+        codec: match.codec,
+        isExternal: match.isExternal,
+      });
+
+      const updates: { itemId: string; trackKey: string }[] = [];
+      let matchedEpisodes = 0;
+
+      for (const ep of scoped) {
+        const streams = ep.MediaSources?.[0]?.MediaStreams || [];
+        let epMatched = false;
+        for (const s of streams) {
+          if (s.Type !== 'Subtitle') continue;
+          const label = s.DisplayTitle || s.Title || (s.Language || 'Unknown').toUpperCase();
+          const language = (s.Language || 'und').toLowerCase();
+          const codec = (s.Codec || 'srt').toLowerCase();
+          const isExternal = Boolean(s.IsExternal);
+          if (subtitleTrackSignature({ label, language, codec, isExternal }) === targetSig) {
+            updates.push({ itemId: ep.Id, trackKey: subtitleTrackKey(s) });
+            epMatched = true;
+          }
+        }
+        if (epMatched) matchedEpisodes += 1;
+      }
+
+      subtitleVisibility.setHiddenBatch(updates, hidden);
+      res.json({ matchedEpisodes, totalEpisodes: scoped.length });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to apply subtitle visibility across episodes';
+      res.status(502).json({ error: message });
+    }
   });
 
   return router;
