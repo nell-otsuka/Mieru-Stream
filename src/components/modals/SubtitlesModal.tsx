@@ -38,8 +38,7 @@ interface SubtitlesModalProps {
   onChanged?: (jellyfinItemId: string) => void;
 }
 
-function formatProviderStatus(p: SubtitleProviderStatus): string {
-  if (p.healthy) return p.name;
+function formatProviderWarning(p: SubtitleProviderStatus): string {
   const reason =
     p.status === 'DownloadLimitExceeded'
       ? 'Daily limit reached'
@@ -48,7 +47,7 @@ function formatProviderStatus(p: SubtitleProviderStatus): string {
         : p.status === 'HTTPError'
           ? 'Unavailable'
           : p.status;
-  return p.retry ? `${p.name}: ${reason} (${p.retry})` : `${p.name}: ${reason}`;
+  return p.retry ? `${reason} (${p.retry})` : reason;
 }
 
 export function SubtitlesModal({ request, onClose, onChanged }: SubtitlesModalProps) {
@@ -323,21 +322,34 @@ function SubtitlesManager({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-2.5 sm:px-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           {providers.length > 0 ? (
-            providers.map((p) => (
-              <span
-                key={p.name}
-                className={`inline-flex items-center gap-1 ${
-                  p.healthy ? 'text-zinc-300' : 'text-amber-300'
-                }`}
-              >
-                {p.healthy ? (
+            providers.map((p) =>
+              p.healthy ? (
+                <span key={p.name} className="inline-flex items-center gap-1 text-zinc-300">
                   <Check className="h-3.5 w-3.5 text-emerald-400" />
-                ) : (
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
-                )}
-                <span>{formatProviderStatus(p)}</span>
-              </span>
-            ))
+                  <span>{p.name}</span>
+                </span>
+              ) : (
+                <span
+                  key={p.name}
+                  className="group relative inline-flex items-center gap-1 text-amber-300"
+                >
+                  <span
+                    tabIndex={0}
+                    aria-label={`${p.name}: ${formatProviderWarning(p)}`}
+                    className="inline-flex cursor-help items-center outline-none"
+                  >
+                    <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+                  </span>
+                  <span>{p.name}</span>
+                  <span
+                    role="tooltip"
+                    className="pointer-events-none absolute left-0 top-full z-40 mt-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-[#111117] px-2.5 py-1 text-[11px] font-medium text-amber-200 opacity-0 shadow-xl transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                  >
+                    {formatProviderWarning(p)}
+                  </span>
+                </span>
+              )
+            )
           ) : (
             <span className="text-zinc-500">Checking subtitle providers...</span>
           )}
