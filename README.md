@@ -15,12 +15,15 @@
 
   <p>
     <a href="https://github.com/nell-otsuka/Yotsuba-Clover/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/nell-otsuka/Yotsuba-Clover/ci.yml?branch=main&style=flat-square&label=CI" alt="CI" /></a>
-    <a href="https://github.com/nell-otsuka/Yotsuba-Clover/releases/latest"><img src="https://img.shields.io/github/v/release/nell-otsuka/Yotsuba-Clover?sort=semver&style=flat-square" alt="Latest Release" /></a>
+    <img src="https://img.shields.io/badge/status-alpha-f59e0b?style=flat-square" alt="Alpha" />
+    <a href="https://github.com/nell-otsuka/Yotsuba-Clover/releases"><img src="https://img.shields.io/github/v/release/nell-otsuka/Yotsuba-Clover?include_prereleases&sort=semver&style=flat-square" alt="Latest Release" /></a>
     <a href="https://github.com/nell-otsuka/Yotsuba-Clover/pkgs/container/yotsuba-clover"><img src="https://img.shields.io/badge/docker-ghcr.io-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker GHCR" /></a>
     <a href="docs/DEPLOYMENT.md#nixos"><img src="https://img.shields.io/badge/NixOS-flake-5277C3?style=flat-square&logo=nixos&logoColor=white" alt="NixOS Flake" /></a>
     <img src="https://img.shields.io/badge/desktop-Windows%20%7C%20Linux-111827?style=flat-square&logo=tauri&logoColor=FFC131" alt="Desktop" />
   </p>
 </div>
+
+> **Alpha:** Yotsuba Clover is in active alpha development. Core features are usable day-to-day, but expect rough edges and occasional breaking changes to UI, settings, or Syncplay behavior between releases.
 
 <p align="center">
   <img src="docs/images/hero.png" alt="Yotsuba Clover Library" width="100%" />
